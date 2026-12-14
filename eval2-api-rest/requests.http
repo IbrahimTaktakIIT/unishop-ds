@@ -1,0 +1,48 @@
+@base = http://localhost:8090
+
+### Catalogue
+GET {{base}}/api/produits
+
+### Recherche
+GET {{base}}/api/produits?q=clavier
+
+### Détail
+GET {{base}}/api/produits/2
+
+### Produit inexistant (404)
+GET {{base}}/api/produits/999
+
+### Passer une commande (201)
+POST {{base}}/api/commandes
+Content-Type: application/json
+
+{ "nom": "Client Test", "email": "client.test@example.com",
+  "lignes": [ { "produitId": 2, "quantite": 2 }, { "produitId": 3, "quantite": 1 } ] }
+
+### Stock insuffisant (422)
+POST {{base}}/api/commandes
+Content-Type: application/json
+
+{ "nom": "Client Test", "email": "client.test@example.com",
+  "lignes": [ { "produitId": 3, "quantite": 1000 } ] }
+
+### Données invalides (400)
+POST {{base}}/api/commandes
+Content-Type: application/json
+
+{ "nom": "", "email": "pas-un-email", "lignes": [ { "produitId": 2, "quantite": 0 } ] }
+
+### Liste des commandes
+GET {{base}}/api/commandes
+
+### Confirmer la commande 1
+PATCH {{base}}/api/commandes/1/statut
+Content-Type: application/json
+
+{ "statut": "CONFIRMEE" }
+
+### Annuler la commande 1 (stock restitué)
+PATCH {{base}}/api/commandes/1/statut
+Content-Type: application/json
+
+{ "statut": "ANNULEE" }

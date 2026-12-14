@@ -1,0 +1,112 @@
+
+### Catalogue
+> GET /api/produits 
+HTTP/1.1 200 
+Content-Type: application/json
+[{"id":4,"nom":"Casque audio","description":"Casque audio filaire avec microphone.","prix":119.50,"categorie":"Audio","stock":18},{"id":3,"nom":"Clavier USB","description":"Clavier USB AZERTY.","prix":69.00,"categorie":"Accessoires","stock":25},{"id":1,"nom":"Ordinateur portable","description":"Ordinateur portable pour les études et le développement.","prix":1899.00,"categorie":"Informatique","stock":12},{"id":2,"nom":"Souris sans fil","description":"Souris sans fil avec récepteur USB.","prix":49.90,"categorie":"Accessoires","stock":40}]
+
+
+### Recherche par nom ou categorie
+> GET /api/produits?q=clavier 
+HTTP/1.1 200 
+Content-Type: application/json
+[{"id":3,"nom":"Clavier USB","description":"Clavier USB AZERTY.","prix":69.00,"categorie":"Accessoires","stock":25}]
+
+
+### Detail
+> GET /api/produits/2 
+HTTP/1.1 200 
+Content-Type: application/json
+{"id":2,"nom":"Souris sans fil","description":"Souris sans fil avec récepteur USB.","prix":49.90,"categorie":"Accessoires","stock":40}
+
+
+### Produit inexistant -> 404
+> GET /api/produits/999 
+HTTP/1.1 404 
+Content-Type: application/json
+{"timestamp":"2026-12-14T12:52:40.2258003","status":404,"error":"Not Found","message":"Produit introuvable : 999","path":"/api/produits/999","details":[]}
+
+
+### Identifiant non numerique -> 400
+> GET /api/produits/abc 
+HTTP/1.1 400 
+Content-Type: application/json
+{"timestamp":"2026-12-14T12:52:40.3059355","status":400,"error":"Bad Request","message":"Requête mal formée","path":"/api/produits/abc","details":[]}
+
+   [base] produit 2 stock=40 produit 3 stock=25 
+
+### Commande de deux produits -> 201 + Location
+> POST /api/commandes {"nom":"Client Test","email":"client.test@example.com","lignes":[{"produitId":2,"quantite":2},{"produitId":3,"quantite":1}]}
+HTTP/1.1 201 
+Location: http://localhost:8090/api/commandes/1
+Content-Type: application/json
+{"id":1,"dateCommande":"2026-12-14T12:52:40","statut":"EN_ATTENTE","client":"Client Test","email":"client.test@example.com","lignes":[{"produitId":2,"produit":"Souris sans fil","quantite":2,"prixUnitaire":49.90,"sousTotal":99.80},{"produitId":3,"produit":"Clavier USB","quantite":1,"prixUnitaire":69.00,"sousTotal":69.00}],"montantTotal":168.80}
+
+   [base] produit 2 stock=38 produit 3 stock=24 
+   [base] commandes=1 
+
+### Stock insuffisant -> 422, rien n'est ecrit
+> POST /api/commandes {"nom":"Client Test","email":"client.test@example.com","lignes":[{"produitId":2,"quantite":1},{"produitId":3,"quantite":1000}]}
+HTTP/1.1 422 
+Content-Type: application/json
+{"timestamp":"2026-12-14T12:52:40.7768228","status":422,"error":"Unprocessable Entity","message":"Stock insuffisant pour Clavier USB (disponible : 24)","path":"/api/commandes","details":[]}
+
+   [base] produit 2 stock=38 produit 3 stock=24 
+   [base] commandes=1 
+
+### Produit inconnu -> 404
+> POST /api/commandes {"nom":"Client Test","email":"client.test@example.com","lignes":[{"produitId":999,"quantite":1}]}
+HTTP/1.1 404 
+Content-Type: application/json
+{"timestamp":"2026-12-14T12:52:41.0148187","status":404,"error":"Not Found","message":"Produit introuvable : 999","path":"/api/commandes","details":[]}
+
+
+### Donnees invalides -> 400
+> POST /api/commandes {"nom":"","email":"pas-un-email","lignes":[{"produitId":2,"quantite":0}]}
+HTTP/1.1 400 
+Content-Type: application/json
+{"timestamp":"2026-12-14T12:52:41.0868314","status":400,"error":"Bad Request","message":"Données invalides","path":"/api/commandes","details":["lignes[0].quantite : La quantité doit être supérieure à zéro","email : E-mail invalide","nom : Le nom est obligatoire"]}
+
+
+### Liste des commandes
+> GET /api/commandes 
+HTTP/1.1 200 
+Content-Type: application/json
+[{"id":1,"dateCommande":"2026-12-14T12:52:40","statut":"EN_ATTENTE","client":"Client Test","email":"client.test@example.com","lignes":[{"produitId":2,"produit":"Souris sans fil","quantite":2,"prixUnitaire":49.90,"sousTotal":99.80},{"produitId":3,"produit":"Clavier USB","quantite":1,"prixUnitaire":69.00,"sousTotal":69.00}],"montantTotal":168.80}]
+
+
+### Detail de la commande creee
+> GET /api/commandes/1 
+HTTP/1.1 200 
+Content-Type: application/json
+{"id":1,"dateCommande":"2026-12-14T12:52:40","statut":"EN_ATTENTE","client":"Client Test","email":"client.test@example.com","lignes":[{"produitId":2,"produit":"Souris sans fil","quantite":2,"prixUnitaire":49.90,"sousTotal":99.80},{"produitId":3,"produit":"Clavier USB","quantite":1,"prixUnitaire":69.00,"sousTotal":69.00}],"montantTotal":168.80}
+
+
+### EN_ATTENTE -> CONFIRMEE
+> PATCH /api/commandes/1/statut {"statut":"CONFIRMEE"}
+HTTP/1.1 200 
+Content-Type: application/json
+{"id":1,"dateCommande":"2026-12-14T12:52:40","statut":"CONFIRMEE","client":"Client Test","email":"client.test@example.com","lignes":[{"produitId":2,"produit":"Souris sans fil","quantite":2,"prixUnitaire":49.90,"sousTotal":99.80},{"produitId":3,"produit":"Clavier USB","quantite":1,"prixUnitaire":69.00,"sousTotal":69.00}],"montantTotal":168.80}
+
+
+### CONFIRMEE -> ANNULEE (stock restitue)
+> PATCH /api/commandes/1/statut {"statut":"ANNULEE"}
+HTTP/1.1 200 
+Content-Type: application/json
+{"id":1,"dateCommande":"2026-12-14T12:52:40","statut":"ANNULEE","client":"Client Test","email":"client.test@example.com","lignes":[{"produitId":2,"produit":"Souris sans fil","quantite":2,"prixUnitaire":49.90,"sousTotal":99.80},{"produitId":3,"produit":"Clavier USB","quantite":1,"prixUnitaire":69.00,"sousTotal":69.00}],"montantTotal":168.80}
+
+   [base] produit 2 stock=40 produit 3 stock=25 
+
+### ANNULEE -> CONFIRMEE interdit -> 409
+> PATCH /api/commandes/1/statut {"statut":"CONFIRMEE"}
+HTTP/1.1 409 
+Content-Type: application/json
+{"timestamp":"2026-12-14T12:52:41.5984351","status":409,"error":"Conflict","message":"Transition interdite : ANNULEE -> CONFIRMEE","path":"/api/commandes/1/statut","details":[]}
+
+
+### Commande inexistante -> 404
+> GET /api/commandes/9999 
+HTTP/1.1 404 
+Content-Type: application/json
+{"timestamp":"2026-12-14T12:52:41.6799528","status":404,"error":"Not Found","message":"Commande introuvable : 9999","path":"/api/commandes/9999","details":[]}
+

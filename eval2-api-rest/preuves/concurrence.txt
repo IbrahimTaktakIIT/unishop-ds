@@ -1,0 +1,10 @@
+### A. 10 commandes simultanees de 3 unites (produit 4)
+stock avant : 18
+codes HTTP  :       6 201       4 422 
+stock apres : 0
+
+### B. 10 annulations simultanees de la meme commande (produit 3, quantite 5)
+stock avant la commande : 25
+stock apres la commande : 20
+codes HTTP  :       1 200       9 409 
+stock apres les annulations : 25
