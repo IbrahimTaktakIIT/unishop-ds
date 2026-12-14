@@ -1,0 +1,9 @@
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0
+BUILD SUCCESS
+  chemin teste : petiteCommandeConfirmeeSansValidation()
+  chemin teste : grosseCommandeAttendLaValidationPuisEstConfirmee()
+  chemin teste : refusDuValideurSansCreerDeCommande()
+  chemin teste : stockInsuffisantRejeteAvantToutAppelDeCreation()
+  chemin teste : produitInconnuRejete()
+  chemin teste : refusDeLApiALaCreationSuitLeCheminDErreur()
+  chemin teste : apiIndisponibleCreeUnIncidentApresTroisEssais()

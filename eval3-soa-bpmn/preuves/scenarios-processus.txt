@@ -1,0 +1,61 @@
+   [base UniShop] stock: ordinateur=12  souris=40  | commandes=0 
+
+### 1. Petite commande (< 500 DT) : entierement automatique
+> POST http://localhost:8095/api/processus/commandes {"nom":"Client Test","email":"client.test@example.com","produitId":2,"quantite":2}
+< {"instanceId":"d13eefbd-f7b5-11f1-98d6-286b353048e2","etat":"EN_COURS","commandeId":null,"montant":null,"motifRejet":null}
+> GET  http://localhost:8095/api/processus/commandes/d13eefbd-f7b5-11f1-98d6-286b353048e2
+< {"instanceId":"d13eefbd-f7b5-11f1-98d6-286b353048e2","etat":"CONFIRMEE","commandeId":1,"montant":99.8,"motifRejet":null}
+   [base UniShop] stock: ordinateur=12  souris=38  | commandes=1 
+
+### 2. Grosse commande approuvee par le valideur
+> POST http://localhost:8095/api/processus/commandes {"nom":"Client Test","email":"client.test@example.com","produitId":1,"quantite":1}
+< {"instanceId":"d25f7b1b-f7b5-11f1-98d6-286b353048e2","etat":"EN_COURS","commandeId":null,"montant":null,"motifRejet":null}
+> GET  http://localhost:8095/api/processus/commandes/d25f7b1b-f7b5-11f1-98d6-286b353048e2
+< {"instanceId":"d25f7b1b-f7b5-11f1-98d6-286b353048e2","etat":"EN_ATTENTE_VALIDATION","commandeId":null,"montant":1899.0,"motifRejet":null}
+   [base UniShop] stock: ordinateur=12  souris=38  | commandes=1 
+> POST http://localhost:8095/api/processus/validations/d2640f15-f7b5-11f1-98d6-286b353048e2 {"approuvee":true}
+< HTTP 204
+> GET  http://localhost:8095/api/processus/commandes/d25f7b1b-f7b5-11f1-98d6-286b353048e2
+< {"instanceId":"d25f7b1b-f7b5-11f1-98d6-286b353048e2","etat":"CONFIRMEE","commandeId":2,"montant":1899.0,"motifRejet":null}
+   [base UniShop] stock: ordinateur=11  souris=38  | commandes=2 
+
+### 3. Grosse commande refusee par le valideur : aucune commande creee
+> POST http://localhost:8095/api/processus/commandes {"nom":"Client Test","email":"client.test@example.com","produitId":1,"quantite":1}
+< {"instanceId":"d30b99d2-f7b5-11f1-98d6-286b353048e2","etat":"EN_COURS","commandeId":null,"montant":null,"motifRejet":null}
+> GET  http://localhost:8095/api/processus/commandes/d30b99d2-f7b5-11f1-98d6-286b353048e2
+< {"instanceId":"d30b99d2-f7b5-11f1-98d6-286b353048e2","etat":"EN_ATTENTE_VALIDATION","commandeId":null,"montant":1899.0,"motifRejet":null}
+> POST http://localhost:8095/api/processus/validations/d30f6a7c-f7b5-11f1-98d6-286b353048e2 {"approuvee":false,"commentaire":"Justificatif manquant"}
+< HTTP 204
+> GET  http://localhost:8095/api/processus/commandes/d30b99d2-f7b5-11f1-98d6-286b353048e2
+< {"instanceId":"d30b99d2-f7b5-11f1-98d6-286b353048e2","etat":"REJETEE","commandeId":null,"montant":1899.0,"motifRejet":"Refusée par le valideur : Justificatif manquant"}
+   [base UniShop] stock: ordinateur=11  souris=38  | commandes=2 
+
+### 4. Stock insuffisant : rejet des la verification
+> POST http://localhost:8095/api/processus/commandes {"nom":"Client Test","email":"client.test@example.com","produitId":2,"quantite":1000}
+< {"instanceId":"d392cb5b-f7b5-11f1-98d6-286b353048e2","etat":"EN_COURS","commandeId":null,"montant":null,"motifRejet":null}
+> GET  http://localhost:8095/api/processus/commandes/d392cb5b-f7b5-11f1-98d6-286b353048e2
+< {"instanceId":"d392cb5b-f7b5-11f1-98d6-286b353048e2","etat":"REJETEE","commandeId":null,"montant":null,"motifRejet":"Stock insuffisant pour Souris sans fil (disponible : 38)"}
+   [base UniShop] stock: ordinateur=11  souris=38  | commandes=2 
+
+### 5. Produit inconnu
+> POST http://localhost:8095/api/processus/commandes {"nom":"Client Test","email":"client.test@example.com","produitId":999,"quantite":1}
+< {"instanceId":"d3ec0f02-f7b5-11f1-98d6-286b353048e2","etat":"EN_COURS","commandeId":null,"montant":null,"motifRejet":null}
+> GET  http://localhost:8095/api/processus/commandes/d3ec0f02-f7b5-11f1-98d6-286b353048e2
+< {"instanceId":"d3ec0f02-f7b5-11f1-98d6-286b353048e2","etat":"REJETEE","commandeId":null,"montant":null,"motifRejet":"Produit introuvable : 999"}
+
+### 6. Le stock change pendant la validation : l'API refuse (422), le processus suit le chemin d'erreur
+> POST http://localhost:8095/api/processus/commandes {"nom":"Client Test","email":"client.test@example.com","produitId":1,"quantite":8}
+< {"instanceId":"d42595a9-f7b5-11f1-98d6-286b353048e2","etat":"EN_COURS","commandeId":null,"montant":null,"motifRejet":null}
+> GET  http://localhost:8095/api/processus/commandes/d42595a9-f7b5-11f1-98d6-286b353048e2
+< {"instanceId":"d42595a9-f7b5-11f1-98d6-286b353048e2","etat":"EN_ATTENTE_VALIDATION","commandeId":null,"montant":15192.0,"motifRejet":null}
+> (autre client, directement sur l'API) POST http://localhost:8090/api/commandes : 5 ordinateurs
+< HTTP 201
+> POST http://localhost:8095/api/processus/validations/d4287bf3-f7b5-11f1-98d6-286b353048e2 {"approuvee":true}
+< HTTP 204
+> GET  http://localhost:8095/api/processus/commandes/d42595a9-f7b5-11f1-98d6-286b353048e2
+< {"instanceId":"d42595a9-f7b5-11f1-98d6-286b353048e2","etat":"REJETEE","commandeId":null,"montant":15192.0,"motifRejet":"Stock insuffisant pour Ordinateur portable (disponible : 6)"}
+   [base UniShop] stock: ordinateur=6  souris=38  | commandes=3 
+
+### 8. Validation faite dans Tasklist (formulaire web)
+> GET /api/processus/commandes/d4b307c9-f7b5-11f1-98d6-286b353048e2
+< {"instanceId":"d4b307c9-f7b5-11f1-98d6-286b353048e2","etat":"CONFIRMEE","commandeId":4,"montant":1899.0,"motifRejet":null}

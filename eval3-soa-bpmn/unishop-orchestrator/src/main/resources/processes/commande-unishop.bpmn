@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL"
+    xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC"
+    xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:camunda="http://camunda.org/schema/1.0/bpmn"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    id="Definitions_unishop" targetNamespace="http://unishop.tn/bpmn">
+  <bpmn:error id="erreurRefus" name="Commande refusée" errorCode="COMMANDE_REFUSEE"/>
+  <bpmn:process id="commandeUniShop" name="Commande UniShop" isExecutable="true" camunda:historyTimeToLive="P180D">
+    <bpmn:startEvent id="debut" name="Demande de commande">
+      <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="nom" label="Nom du client" type="string"/>
+          <camunda:formField id="email" label="E-mail" type="string"/>
+          <camunda:formField id="produitId" label="Identifiant du produit" type="long"/>
+          <camunda:formField id="quantite" label="Quantité" type="long"/>
+        </camunda:formData>
+      </bpmn:extensionElements>
+      <bpmn:outgoing>f1</bpmn:outgoing>
+    </bpmn:startEvent>
+    <bpmn:serviceTask id="verifier" name="Vérifier le produit et le stock" camunda:delegateExpression="${verifierProduit}" camunda:asyncBefore="true">
+      <bpmn:extensionElements>
+        <camunda:failedJobRetryTimeCycle>R3/PT10S</camunda:failedJobRetryTimeCycle>
+      </bpmn:extensionElements>
+      <bpmn:incoming>f1</bpmn:incoming>
+      <bpmn:outgoing>f2</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:exclusiveGateway id="gwDisponible" name="Disponible ?" default="fIndispo">
+      <bpmn:incoming>f2</bpmn:incoming>
+      <bpmn:outgoing>f3</bpmn:outgoing>
+      <bpmn:outgoing>fIndispo</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="gwMontant" name="Montant ≥ seuil ?" default="fSansValidation">
+      <bpmn:incoming>f3</bpmn:incoming>
+      <bpmn:outgoing>f5</bpmn:outgoing>
+      <bpmn:outgoing>fSansValidation</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:userTask id="validerCommande" name="Valider la commande" camunda:candidateGroups="camunda-admin">
+      <bpmn:documentation>${resume}</bpmn:documentation>
+      <bpmn:extensionElements>
+        <camunda:formData>
+          <camunda:formField id="resume" label="Commande à valider" type="string">
+            <camunda:validation><camunda:constraint name="readonly"/></camunda:validation>
+          </camunda:formField>
+          <camunda:formField id="approuvee" label="Approuver la commande" type="boolean"/>
+          <camunda:formField id="commentaire" label="Commentaire" type="string"/>
+        </camunda:formData>
+      </bpmn:extensionElements>
+      <bpmn:incoming>f5</bpmn:incoming>
+      <bpmn:outgoing>f7</bpmn:outgoing>
+    </bpmn:userTask>
+    <bpmn:exclusiveGateway id="gwApprouvee" name="Approuvée ?" default="fRefus">
+      <bpmn:incoming>f7</bpmn:incoming>
+      <bpmn:outgoing>f8</bpmn:outgoing>
+      <bpmn:outgoing>fRefus</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:exclusiveGateway id="gwFusion">
+      <bpmn:incoming>fSansValidation</bpmn:incoming>
+      <bpmn:incoming>f8</bpmn:incoming>
+      <bpmn:outgoing>f10</bpmn:outgoing>
+    </bpmn:exclusiveGateway>
+    <bpmn:serviceTask id="creer" name="Créer la commande" camunda:delegateExpression="${creerCommande}" camunda:asyncBefore="true">
+      <bpmn:extensionElements>
+        <camunda:failedJobRetryTimeCycle>R1/PT1S</camunda:failedJobRetryTimeCycle>
+      </bpmn:extensionElements>
+      <bpmn:incoming>f10</bpmn:incoming>
+      <bpmn:outgoing>f11</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="confirmer" name="Confirmer la commande" camunda:delegateExpression="${confirmerCommande}" camunda:asyncBefore="true">
+      <bpmn:extensionElements>
+        <camunda:failedJobRetryTimeCycle>R3/PT10S</camunda:failedJobRetryTimeCycle>
+      </bpmn:extensionElements>
+      <bpmn:incoming>f11</bpmn:incoming>
+      <bpmn:outgoing>f12</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:serviceTask id="notifierClient" name="Notifier le client" camunda:delegateExpression="${notifierClient}">
+      <bpmn:incoming>f12</bpmn:incoming>
+      <bpmn:outgoing>f13</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="finConfirmee" name="Commande confirmée">
+      <bpmn:incoming>f13</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:boundaryEvent id="refusApi" name="Refus de l'API" attachedToRef="creer">
+      <bpmn:outgoing>f14</bpmn:outgoing>
+      <bpmn:errorEventDefinition id="defErreur" errorRef="erreurRefus"/>
+    </bpmn:boundaryEvent>
+    <bpmn:serviceTask id="notifierRejet" name="Notifier le rejet" camunda:delegateExpression="${notifierRejet}">
+      <bpmn:incoming>fIndispo</bpmn:incoming>
+      <bpmn:incoming>fRefus</bpmn:incoming>
+      <bpmn:incoming>f14</bpmn:incoming>
+      <bpmn:outgoing>f15</bpmn:outgoing>
+    </bpmn:serviceTask>
+    <bpmn:endEvent id="finRejetee" name="Commande rejetée">
+      <bpmn:incoming>f15</bpmn:incoming>
+    </bpmn:endEvent>
+    <bpmn:sequenceFlow id="f1" sourceRef="debut" targetRef="verifier"/>
+    <bpmn:sequenceFlow id="f2" sourceRef="verifier" targetRef="gwDisponible"/>
+    <bpmn:sequenceFlow id="f3" sourceRef="gwDisponible" targetRef="gwMontant" name="oui">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${produitDisponible}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="fIndispo" sourceRef="gwDisponible" targetRef="notifierRejet" name="non"/>
+    <bpmn:sequenceFlow id="f5" sourceRef="gwMontant" targetRef="validerCommande" name="oui">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${montant &gt;= seuilValidation}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="fSansValidation" sourceRef="gwMontant" targetRef="gwFusion" name="non"/>
+    <bpmn:sequenceFlow id="f7" sourceRef="validerCommande" targetRef="gwApprouvee"/>
+    <bpmn:sequenceFlow id="f8" sourceRef="gwApprouvee" targetRef="gwFusion" name="oui">
+      <bpmn:conditionExpression xsi:type="bpmn:tFormalExpression">${approuvee}</bpmn:conditionExpression>
+    </bpmn:sequenceFlow>
+    <bpmn:sequenceFlow id="fRefus" sourceRef="gwApprouvee" targetRef="notifierRejet" name="non"/>
+    <bpmn:sequenceFlow id="f10" sourceRef="gwFusion" targetRef="creer"/>
+    <bpmn:sequenceFlow id="f11" sourceRef="creer" targetRef="confirmer"/>
+    <bpmn:sequenceFlow id="f12" sourceRef="confirmer" targetRef="notifierClient"/>
+    <bpmn:sequenceFlow id="f13" sourceRef="notifierClient" targetRef="finConfirmee"/>
+    <bpmn:sequenceFlow id="f14" sourceRef="refusApi" targetRef="notifierRejet"/>
+    <bpmn:sequenceFlow id="f15" sourceRef="notifierRejet" targetRef="finRejetee"/>
+  </bpmn:process>
+  <bpmndi:BPMNDiagram id="diagramme">
+    <bpmndi:BPMNPlane id="plan" bpmnElement="commandeUniShop">
+      <bpmndi:BPMNShape id="debut_di" bpmnElement="debut">
+        <dc:Bounds x="162" y="242" width="36" height="36"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="137" y="283" width="90" height="27"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="verifier_di" bpmnElement="verifier">
+        <dc:Bounds x="250" y="220" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gwDisponible_di" bpmnElement="gwDisponible" isMarkerVisible="true">
+        <dc:Bounds x="415" y="235" width="50" height="50"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="375" y="213" width="90" height="27"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gwMontant_di" bpmnElement="gwMontant" isMarkerVisible="true">
+        <dc:Bounds x="535" y="235" width="50" height="50"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="460" y="213" width="90" height="27"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="validerCommande_di" bpmnElement="validerCommande">
+        <dc:Bounds x="650" y="100" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gwApprouvee_di" bpmnElement="gwApprouvee" isMarkerVisible="true">
+        <dc:Bounds x="815" y="115" width="50" height="50"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="790" y="85" width="90" height="27"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="gwFusion_di" bpmnElement="gwFusion" isMarkerVisible="true">
+        <dc:Bounds x="895" y="235" width="50" height="50"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="creer_di" bpmnElement="creer">
+        <dc:Bounds x="1000" y="220" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="confirmer_di" bpmnElement="confirmer">
+        <dc:Bounds x="1150" y="220" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="notifierClient_di" bpmnElement="notifierClient">
+        <dc:Bounds x="1300" y="220" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="finConfirmee_di" bpmnElement="finConfirmee">
+        <dc:Bounds x="1472" y="242" width="36" height="36"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="1447" y="283" width="90" height="27"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="refusApi_di" bpmnElement="refusApi">
+        <dc:Bounds x="1064" y="282" width="36" height="36"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="1104" y="323" width="90" height="27"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="notifierRejet_di" bpmnElement="notifierRejet">
+        <dc:Bounds x="790" y="400" width="100" height="80"/>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNShape id="finRejetee_di" bpmnElement="finRejetee">
+        <dc:Bounds x="822" y="542" width="36" height="36"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="797" y="583" width="90" height="27"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNShape>
+      <bpmndi:BPMNEdge id="f1_di" bpmnElement="f1">
+        <di:waypoint x="198" y="260"/>
+        <di:waypoint x="250" y="260"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f2_di" bpmnElement="f2">
+        <di:waypoint x="350" y="260"/>
+        <di:waypoint x="415" y="260"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f3_di" bpmnElement="f3">
+        <di:waypoint x="465" y="260"/>
+        <di:waypoint x="535" y="260"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="473" y="242" width="24" height="14"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fIndispo_di" bpmnElement="fIndispo">
+        <di:waypoint x="440" y="285"/>
+        <di:waypoint x="440" y="440"/>
+        <di:waypoint x="790" y="440"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="446" y="355" width="24" height="14"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f5_di" bpmnElement="f5">
+        <di:waypoint x="560" y="235"/>
+        <di:waypoint x="560" y="140"/>
+        <di:waypoint x="650" y="140"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="566" y="180" width="24" height="14"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fSansValidation_di" bpmnElement="fSansValidation">
+        <di:waypoint x="585" y="260"/>
+        <di:waypoint x="895" y="260"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="593" y="242" width="24" height="14"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f7_di" bpmnElement="f7">
+        <di:waypoint x="750" y="140"/>
+        <di:waypoint x="815" y="140"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f8_di" bpmnElement="f8">
+        <di:waypoint x="865" y="140"/>
+        <di:waypoint x="920" y="140"/>
+        <di:waypoint x="920" y="235"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="873" y="122" width="24" height="14"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="fRefus_di" bpmnElement="fRefus">
+        <di:waypoint x="840" y="165"/>
+        <di:waypoint x="840" y="400"/>
+        <bpmndi:BPMNLabel><dc:Bounds x="846" y="275" width="24" height="14"/></bpmndi:BPMNLabel>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f10_di" bpmnElement="f10">
+        <di:waypoint x="945" y="260"/>
+        <di:waypoint x="1000" y="260"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f11_di" bpmnElement="f11">
+        <di:waypoint x="1100" y="260"/>
+        <di:waypoint x="1150" y="260"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f12_di" bpmnElement="f12">
+        <di:waypoint x="1250" y="260"/>
+        <di:waypoint x="1300" y="260"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f13_di" bpmnElement="f13">
+        <di:waypoint x="1400" y="260"/>
+        <di:waypoint x="1472" y="260"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f14_di" bpmnElement="f14">
+        <di:waypoint x="1082" y="318"/>
+        <di:waypoint x="1082" y="440"/>
+        <di:waypoint x="890" y="440"/>
+      </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="f15_di" bpmnElement="f15">
+        <di:waypoint x="840" y="480"/>
+        <di:waypoint x="840" y="542"/>
+      </bpmndi:BPMNEdge>
+    </bpmndi:BPMNPlane>
+  </bpmndi:BPMNDiagram>
+</bpmn:definitions>

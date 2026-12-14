@@ -1,0 +1,11 @@
+### 7. API UniShop arretee
+> POST /api/processus/commandes (souris x1)
+< {"instanceId":"d5087ae7-f7b5-11f1-98d6-286b353048e2","etat":"EN_COURS","commandeId":null,"montant":null,"motifRejet":null}
+> GET /api/processus/commandes/d5087ae7-f7b5-11f1-98d6-286b353048e2 (apres les 3 essais automatiques)
+< {"instanceId":"d5087ae7-f7b5-11f1-98d6-286b353048e2","etat":"INCIDENT","commandeId":null,"montant":null,"motifRejet":null}
+
+### 9. Reprise apres la panne : l'API est relancee, l'exploitant redonne un essai au job
+> PUT /engine-rest/job/d508a201-f7b5-11f1-98d6-286b353048e2/retries {"retries":1}
+< HTTP 204
+> GET /api/processus/commandes/d5087ae7-f7b5-11f1-98d6-286b353048e2
+< {"instanceId":"d5087ae7-f7b5-11f1-98d6-286b353048e2","etat":"CONFIRMEE","commandeId":5,"montant":49.9,"motifRejet":null}
