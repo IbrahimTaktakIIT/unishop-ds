@@ -1,0 +1,14 @@
+Orchestrateur de l'evaluation 3, inchange, avec UNISHOP_API_URL=http://localhost:8888 (la passerelle)
+   [bases] souris=40 clavier=25 | commandes=7 | reservations en cours=0 
+
+### Petite commande
+> POST /api/processus/commandes (produit 2, quantite 2)
+< {"instanceId":"2fefdae8-f7b7-11f1-86ea-286b353048e2","etat":"CONFIRMEE","commandeId":8,"montant":99.8,"motifRejet":null}
+   [bases] souris=38 clavier=25 | commandes=8 | reservations en cours=0 
+
+### Grosse commande avec validation
+> POST /api/processus/commandes (produit 1, quantite 1)
+< {"instanceId":"3118f1c6-f7b7-11f1-86ea-286b353048e2","etat":"EN_ATTENTE_VALIDATION","commandeId":null,"montant":1899.0,"motifRejet":null}
+> validation : HTTP 204
+< {"instanceId":"3118f1c6-f7b7-11f1-86ea-286b353048e2","etat":"CONFIRMEE","commandeId":9,"montant":1899.0,"motifRejet":null}
+   [bases] souris=38 clavier=25 | commandes=9 | reservations en cours=0 

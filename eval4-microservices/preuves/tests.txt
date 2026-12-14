@@ -1,0 +1,13 @@
+mvn package (Spring Boot 3.5.6, base H2 en memoire)
+catalogue-service : Tests run: 4, Failures: 0, Errors: 0, Skipped: 0
+commande-service : Tests run: 6, Failures: 0, Errors: 0, Skipped: 0
+  - reserverDeuxFoisLaMemeReferenceNeDecrementeQuUneFois
+  - uneLigneImpossibleAnnuleToutesLesAutres
+  - libererRendLeStockUneSeuleFois
+  - uneReservationArriveeApresSonAnnulationEstRefusee
+  - commandeEnregistreeAvecCopieDuNomEtDuPrix
+  - refusDuCatalogueSansCommandeNiCompensation
+  - panneDuCatalogueCompenseImmediatement
+  - compensationImpossibleRepriseePlusTard
+  - annulationLibereLeStockUneFois
+  - annulationRefuseeSiLeCatalogueEstArrete

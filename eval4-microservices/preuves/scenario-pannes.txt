@@ -1,0 +1,51 @@
+## Panne 1 : l'enregistrement de la commande echoue APRES la reservation du stock
+   (simule par un declencheur MySQL qui refuse l'insertion)
+   [bases] souris=40 clavier=25 | commandes=7 | reservations en cours=0 
+
+### Commande pendant la panne : erreur, puis compensation
+> POST /api/commandes {"nom":"Client Test","email":"client.test@example.com","lignes":[{"produitId":2,"quantite":2}]}
+HTTP/1.1 500 Internal Server Error
+{"timestamp":"2026-12-14T13:07:39.6739451","status":500,"error":"Internal Server Error","message":"Erreur interne","path":"/api/commandes","details":[]}
+   [bases] souris=40 clavier=25 | commandes=7 | reservations en cours=0 
+
+## Panne 2 : le catalogue repond trop lentement (ligne produit verrouillee 8 s)
+
+### Commande : delai depasse, reponse 503
+> POST /api/commandes {"nom":"Client Test","email":"client.test@example.com","lignes":[{"produitId":2,"quantite":2}]}
+HTTP/1.1 503 Service Unavailable
+{"timestamp":"2026-12-14T13:07:47.1735572","status":503,"error":"Service Unavailable","message":"Service catalogue indisponible, veuillez réessayer","path":"/api/commandes","details":[]}
+-- verrou relache : la reservation tardive a ete validee par le catalogue, sans commande
+   [bases] souris=38 clavier=25 | commandes=7 | reservations en cours=1 
+-- attente de la reprise automatique (entrees de plus de 30 s, toutes les 10 s)
+   [bases] souris=40 clavier=25 | commandes=7 | reservations en cours=0 
+
+## Panne 3 : le service catalogue est arrete
+
+### Le catalogue est indisponible : 503
+> GET /api/produits 
+HTTP/1.1 503 Service Unavailable
+{"status":503,"message":"Service momentanément indisponible"}
+
+### Le service commande continue de repondre
+> GET /api/commandes/1 
+HTTP/1.1 200 OK
+{"id":1,"dateCommande":"2026-12-14T13:07:36","statut":"ANNULEE","client":"Client Test","email":"client.test@example.com","lignes":[{"produitId":2,"produit":"Souris sans fil","quantite":2,"prixUnitaire":49.90,"sousTotal":99.80},{"produitId":3,"produit":"Clavier USB","quantite":1,"prixUnitaire":69.00,"sousTotal":69.00}],"montantTotal":168.80}
+
+### Nouvelle commande : 503
+> POST /api/commandes {"nom":"Client Test","email":"client.test@example.com","lignes":[{"produitId":2,"quantite":2}]}
+HTTP/1.1 503 Service Unavailable
+{"timestamp":"2026-12-14T13:08:27.5655098","status":503,"error":"Service Unavailable","message":"Service catalogue indisponible, veuillez réessayer","path":"/api/commandes","details":[]}
+
+### Annulation d'une commande : refusee, statut inchange
+> PATCH /api/commandes/2/statut {"statut":"ANNULEE"}
+HTTP/1.1 503 Service Unavailable
+{"timestamp":"2026-12-14T13:08:27.6447902","status":503,"error":"Service Unavailable","message":"Service catalogue indisponible, veuillez réessayer","path":"/api/commandes/2/statut","details":[]}
+   statut commande 2 = EN_ATTENTE | reservations en cours=1 
+
+-- catalogue relance : la reprise annule la reservation restee au journal
+   [bases] souris=40 clavier=25 | commandes=7 | reservations en cours=0 
+
+### Le catalogue repond de nouveau
+> GET /api/produits/2 
+HTTP/1.1 200 OK
+{"id":2,"nom":"Souris sans fil","description":"Souris sans fil avec récepteur USB.","prix":49.90,"categorie":"Accessoires","stock":40}

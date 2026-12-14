@@ -1,0 +1,4 @@
+﻿Services démarrés par demarrer.ps1 (un processus Java et un port par service)
+catalogue-service  port 8081  processus 28460
+commande-service   port 8082  processus 13952
+gateway            port 8888  processus 16448

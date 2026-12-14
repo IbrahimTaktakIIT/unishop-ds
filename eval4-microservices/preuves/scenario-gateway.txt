@@ -1,0 +1,67 @@
+
+### Catalogue (service catalogue via la passerelle)
+> GET /api/produits 
+HTTP/1.1 200 OK
+[{"id":4,"nom":"Casque audio","description":"Casque audio filaire avec microphone.","prix":119.50,"categorie":"Audio","stock":18},{"id":3,"nom":"Clavier USB","description":"Clavier USB AZERTY.","prix":69.00,"categorie":"Accessoires","stock":25},{"id":1,"nom":"Ordinateur portable","description":"Ordinateur portable pour les études et le développement.","prix":1899.00,"categorie":"Informatique","stock":12},{"id":2,"nom":"Souris sans fil","description":"Souris sans fil avec récepteur USB.","prix":49.90,"categorie":"Accessoires","stock":40}]
+
+### Detail
+> GET /api/produits/2 
+HTTP/1.1 200 OK
+{"id":2,"nom":"Souris sans fil","description":"Souris sans fil avec récepteur USB.","prix":49.90,"categorie":"Accessoires","stock":40}
+
+### Produit inconnu
+> GET /api/produits/999 
+HTTP/1.1 404 Not Found
+{"timestamp":"2026-12-14T13:07:35.6112363","status":404,"error":"Not Found","message":"Produit introuvable : 999","path":"/api/produits/999","details":[]}
+   [bases] souris=40 clavier=25 | commandes=0 | reservations en cours=0 
+
+### Commande de deux produits : les deux services cooperent
+> POST /api/commandes {"nom":"Client Test","email":"client.test@example.com","lignes":[{"produitId":2,"quantite":2},{"produitId":3,"quantite":1}]}
+HTTP/1.1 201 Created
+Location: /api/commandes/1
+{"id":1,"dateCommande":"2026-12-14T13:07:36","statut":"EN_ATTENTE","client":"Client Test","email":"client.test@example.com","lignes":[{"produitId":2,"produit":"Souris sans fil","quantite":2,"prixUnitaire":49.90,"sousTotal":99.80},{"produitId":3,"produit":"Clavier USB","quantite":1,"prixUnitaire":69.00,"sousTotal":69.00}],"montantTotal":168.80}
+   [bases] souris=38 clavier=24 | commandes=1 | reservations en cours=0 
+
+### Stock insuffisant : 422, rien n'est reserve
+> POST /api/commandes {"nom":"Client Test","email":"client.test@example.com","lignes":[{"produitId":2,"quantite":1},{"produitId":3,"quantite":1000}]}
+HTTP/1.1 422 Unprocessable Entity
+{"timestamp":"2026-12-14T13:07:37.2624638","status":422,"error":"Unprocessable Entity","message":"Stock insuffisant pour Clavier USB (disponible : 24)","path":"/api/commandes","details":[]}
+   [bases] souris=38 clavier=24 | commandes=1 | reservations en cours=0 
+
+### Liste des commandes (service commande)
+> GET /api/commandes 
+HTTP/1.1 200 OK
+[{"id":1,"dateCommande":"2026-12-14T13:07:36","statut":"EN_ATTENTE","client":"Client Test","email":"client.test@example.com","lignes":[{"produitId":2,"produit":"Souris sans fil","quantite":2,"prixUnitaire":49.90,"sousTotal":99.80},{"produitId":3,"produit":"Clavier USB","quantite":1,"prixUnitaire":69.00,"sousTotal":69.00}],"montantTotal":168.80}]
+
+### Confirmation
+> PATCH /api/commandes/1/statut {"statut":"CONFIRMEE"}
+HTTP/1.1 200 OK
+{"id":1,"dateCommande":"2026-12-14T13:07:36","statut":"CONFIRMEE","client":"Client Test","email":"client.test@example.com","lignes":[{"produitId":2,"produit":"Souris sans fil","quantite":2,"prixUnitaire":49.90,"sousTotal":99.80},{"produitId":3,"produit":"Clavier USB","quantite":1,"prixUnitaire":69.00,"sousTotal":69.00}],"montantTotal":168.80}
+
+### Annulation : le catalogue rend le stock
+> PATCH /api/commandes/1/statut {"statut":"ANNULEE"}
+HTTP/1.1 200 OK
+{"id":1,"dateCommande":"2026-12-14T13:07:36","statut":"ANNULEE","client":"Client Test","email":"client.test@example.com","lignes":[{"produitId":2,"produit":"Souris sans fil","quantite":2,"prixUnitaire":49.90,"sousTotal":99.80},{"produitId":3,"produit":"Clavier USB","quantite":1,"prixUnitaire":69.00,"sousTotal":69.00}],"montantTotal":168.80}
+   [bases] souris=40 clavier=25 | commandes=1 | reservations en cours=0 
+
+### Transition interdite
+> PATCH /api/commandes/1/statut {"statut":"CONFIRMEE"}
+HTTP/1.1 409 Conflict
+{"timestamp":"2026-12-14T13:07:38.326444","status":409,"error":"Conflict","message":"Transition interdite : ANNULEE -> CONFIRMEE","path":"/api/commandes/1/statut","details":[]}
+
+### Interface interne non exposee par la passerelle
+> PUT /interne/reservations/test {"nom":"Client Test","email":"client.test@example.com","lignes":[]}
+HTTP/1.1 404 Not Found
+{"timestamp":"2026-12-14T12:07:38.423+00:00","path":"/interne/reservations/test","status":404,"error":"Not Found","requestId":"751dbd32-10"}
+
+### Methode non prise en charge
+> DELETE /api/produits/2 
+HTTP/1.1 405 Method Not Allowed
+{"timestamp":"2026-12-14T13:07:38.5439325","status":405,"error":"Method Not Allowed","message":"Requête non prise en charge","path":"/api/produits/2","details":[]}
+
+### 10 commandes simultanees de 3 casques (stock 18)
+codes HTTP :       6 201       4 422 
+stock casque apres : 0 
+
+### Isolation des donnees : le compte du catalogue ne lit pas la base des commandes
+ERROR 1142 (42000) at line 1: SELECT command denied to user 'catalogue_app'@'localhost' for table 'commande'
