@@ -10,3 +10,7 @@ Devoir surveillé d'architecture logicielle. Chaque dossier est une version de U
 | 4 | Microservices | `eval4-microservices/` | [lire](eval4-microservices/COMPTE_RENDU.md) |
 
 Prérequis communs : JDK 17 ou plus, MySQL 8, Tomcat 11 (évaluation 1).
+
+## Tout lancer (Windows)
+
+Double-cliquer sur `DEMARRER.bat`, puis `ARRETER.bat` pour arrêter. Guide : [COMMENT-LANCER.md](COMMENT-LANCER.md).
