@@ -1,0 +1,5 @@
+$ javac -encoding UTF-8 --release 17 -cp servlet-api.jar (sources du ZIP UniShop_Servlets_JSP_MySQL)
+src\main\java\tn\unishop\web\CommandeServlet.java:34: error: illegal escape character
+            if (nom == null || nom.isBlank() || email == null || !email.matches("^[^\s@]+@[^\s@]+\.[^\s@]+$")) {
+                                                                                                  ^
+1 error
