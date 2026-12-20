@@ -1,6 +1,6 @@
 # Évaluation 4 — Architecture microservices
 
-**Module :** Architecture logicielle — **Étudiant(s) :** à compléter
+**Module :** Architecture logicielle — **Étudiant(s) :** Yessmine Kammoun, Ibrahim Taktak, Mohamed Amine Chouaya (2ème année Génie Logiciel, GLID G1)
 **Livrables :** [`catalogue-service/`](catalogue-service/), [`commande-service/`](commande-service/), [`gateway/`](gateway/), [`base.sql`](base.sql) — **Preuves :** [`preuves/`](preuves/)
 
 ## 1. Identification des services
@@ -95,7 +95,7 @@ Point d'entrée : `http://localhost:8888`. Pour rejouer le processus BPMN sur ce
 | Catalogue arrêté | 503, commandes toujours consultables, reprise au redémarrage | panne 3 |
 | Orchestrateur de l'évaluation 3 sans modification de code | commandes confirmées | `preuves/orchestration-sur-microservices.txt` |
 
-Les preuves viennent des JAR construits avec Spring Boot 3.5.6 et Spring Cloud 2025.0.0, sur un MySQL de test. **À rejouer et capturer sur le poste de rendu.**
+Les preuves viennent des JAR construits avec Spring Boot 3.5.6 et Spring Cloud 2025.0.0, sur un MySQL de test. Les captures d'écran sont dans `preuves/captures/`.
 
 ## 8. Difficultés et solutions
 

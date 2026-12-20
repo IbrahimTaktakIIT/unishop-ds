@@ -1,6 +1,6 @@
 # Évaluation 3 — Architecture SOA : orchestration BPMN des services UniShop
 
-**Module :** Architecture logicielle — **Étudiant(s) :** à compléter
+**Module :** Architecture logicielle — **Étudiant(s) :** Yessmine Kammoun, Ibrahim Taktak, Mohamed Amine Chouaya (2ème année Génie Logiciel, GLID G1)
 **Livrables :** [`unishop-orchestrator/`](unishop-orchestrator/) et son processus [`commande-unishop.bpmn`](unishop-orchestrator/src/main/resources/processes/commande-unishop.bpmn) — **Preuves :** [`preuves/`](preuves/)
 
 ## 1. Architecture
@@ -71,6 +71,8 @@ L'orchestrateur **ne lit ni n'écrit la base UniShop** : il compose les services
 
 ## 5. Lancer
 
+Prérequis : JDK 17+, MySQL 8 avec la base `unishop_db` (scripts `unishop_db.sql` puis `preparer-base.sql` du dossier `eval1-deploiement`).
+
 ```powershell
 # terminal 1 : l'API de l'évaluation 2
 cd eval2-api-rest\unishop-api
@@ -102,7 +104,7 @@ POST http://localhost:8095/api/processus/commandes
 | Validation faite dans l'écran Tasklist | confirmée | n° 8 |
 | API arrêtée puis relancée | incident après 3 essais, puis confirmée | `preuves/scenario-panne.txt` |
 
-Les preuves viennent des JAR construits avec Spring Boot 3.5.6 et Camunda 7.24.0, sur une base MySQL de test. **À rejouer et capturer sur le poste de rendu.**
+Les preuves viennent des JAR construits avec Spring Boot 3.5.6 et Camunda 7.24.0, sur une base MySQL de test. Les captures d'écran sont dans `preuves/captures/`.
 
 ## 7. Choix techniques
 

@@ -1,49 +1,35 @@
-# How to run and try the project
+# Lancer le projet sous Windows
 
-## Start and stop
+1. Double-cliquer sur `DEMARRER.bat` et attendre environ une minute. Les pages s'ouvrent à la fin.
+2. Pour arrêter, double-cliquer sur `ARRETER.bat`.
 
-1. Double-click **`DEMARRER.bat`** and wait (about 1 minute) until it says everything is started. It opens the pages.
-2. When you are done, double-click **`ARRETER.bat`**.
+Pour repartir avec une base vide : `.\DEMARRER.ps1 -Reset`
 
-To start again with a fresh database: `.\DEMARRER.ps1 -Reset`
+## Adresses
 
-## What actually runs
+| Partie | Adresse |
+|---|---|
+| Base MySQL de démonstration | port 3399 |
+| Évaluation 1 : application web sur Tomcat | http://localhost:8088/UniShop/produits |
+| Évaluation 2 : API REST (Swagger) | http://localhost:8090/swagger-ui.html |
+| Évaluation 3 : Camunda | http://localhost:8095/camunda |
+| Évaluation 4 : passerelle | http://localhost:8888/api/produits |
 
-Each part is a small **server** on your PC. Your browser talks to it on a "port" (the number after `localhost:`).
+## Essayer
 
-| Part | What it is | Address |
-|---|---|---|
-| Database | a demo MySQL, separate from your usual one | port 3399 |
-| Eval 1 | the original web shop, inside Tomcat | http://localhost:8088/UniShop/produits |
-| Eval 2 | the same shop as an API: it returns data, not pages | http://localhost:8090/swagger-ui.html |
-| Eval 3 | a workflow engine that calls the API step by step | http://localhost:8095/camunda |
-| Eval 4 | the shop cut into 2 services behind 1 gateway | http://localhost:8888/api/produits |
+**Évaluation 1.** Ouvrir un produit, le commander et vérifier que le stock baisse.
 
-```
-Eval 1:  browser -> Tomcat (pages + logic) -> database
-Eval 2:  client  -> API :8090 -> database
-Eval 3:  client  -> workflow :8095 -> API :8090 -> database
-Eval 4:  client  -> gateway :8888 -> catalogue :8081 -> its database
-                                  -> orders    :8082 -> its database
-```
-
-## What to try
-
-**Eval 1.** Click "Voir le produit", order it, and see the stock go down.
-
-**Eval 2.** In Swagger, open `GET /api/produits`, click **Try it out**, then **Execute**. Then try `POST /api/commandes` with:
+**Évaluation 2.** Dans Swagger, tester `GET /api/produits`, puis `POST /api/commandes` avec :
 
 ```json
 { "nom": "Test", "email": "test@example.com", "lignes": [ { "produitId": 2, "quantite": 1 } ] }
 ```
 
-**Eval 3.** Log in to Camunda with `demo` / `demo` (local demo account). Open **Tasklist**: an order of 500 DT or more waits for you. Click it, **Claim**, tick the box, **Complete**. In **Cockpit** you can see the process diagram.
+**Évaluation 3.** Se connecter à Camunda avec le compte local `demo` / `demo`. Dans Tasklist, choisir « Start process », puis « Commande UniShop », avec le produit 1 et la quantité 1. Comme le montant dépasse 500 DT, la commande attend une validation : la prendre avec « Claim », cocher la case, puis « Complete ». Le diagramme est visible dans Cockpit.
 
-To create such an order: **Tasklist → Start process → Commande UniShop**, with product `1` and quantity `1`.
+**Évaluation 4.** L'adresse affiche la liste des produits, fournie par le service catalogue à travers la passerelle.
 
-**Eval 4.** The address shows the product list as JSON. It comes from the catalogue service, through the gateway.
+## En cas de problème
 
-## If something fails
-
-- "Ports deja utilises": run `ARRETER.bat`, then start again.
-- Logs are in the `run\` folder.
+- « Ports deja utilises » : lancer `ARRETER.bat` puis recommencer.
+- Les journaux sont dans le dossier `run\`.

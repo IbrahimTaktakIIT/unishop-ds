@@ -1,6 +1,6 @@
 # Évaluation 1 — Déploiement de UniShop sur Apache Tomcat
 
-**Étudiant(s) :** _à compléter_  **Module :** Architecture logicielle
+**Étudiant(s) :** Yessmine Kammoun, Ibrahim Taktak, Mohamed Amine Chouaya (2ème année Génie Logiciel, GLID G1)  **Module :** Architecture logicielle
 
 ## 1. Objectif et environnement
 Déployer `UniShop.war` sur un serveur d'applications, vérifier son fonctionnement et analyser les

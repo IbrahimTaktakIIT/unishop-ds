@@ -1,6 +1,6 @@
 # Évaluation 2 — Refactoring de UniShop et API REST
 
-**Module :** Architecture logicielle — **Étudiant(s) :** à compléter
+**Module :** Architecture logicielle — **Étudiant(s) :** Yessmine Kammoun, Ibrahim Taktak, Mohamed Amine Chouaya (2ème année Génie Logiciel, GLID G1)
 **Livrable :** [`unishop-api/`](unishop-api/) (Spring Boot, Java 17) — **Preuves :** [`preuves/`](preuves/)
 
 ## 1. Analyse de l'existant
@@ -97,7 +97,7 @@ API : `http://localhost:8090` — Swagger UI : `http://localhost:8090/swagger-ui
 | 10 commandes simultanées de 3 unités pour un stock de 18 | 6 × 201, 4 × 422, stock 0 (pas de survente) | `preuves/concurrence.txt` |
 | 10 annulations simultanées de la même commande | 1 × 200, 9 × 409 | `preuves/concurrence.txt` |
 
-**Conditions d'exécution.** `mvn package` avec Spring Boot 3.5.6 (la version déclarée dans `pom.xml`), JDK 17 ; les preuves viennent du JAR produit, sur une base MySQL de test dédiée. Documentation générée : `preuves/openapi.json`. **À rejouer et capturer sur le poste de rendu.**
+**Conditions d'exécution.** `mvn package` avec Spring Boot 3.5.6 (la version déclarée dans `pom.xml`), JDK 17 ; les preuves viennent du JAR produit, sur une base MySQL de test dédiée. Documentation générée : `preuves/openapi.json`. Les captures d'écran sont dans `preuves/captures/`.
 
 ![Swagger UI](preuves/swagger-ui.png)
 
